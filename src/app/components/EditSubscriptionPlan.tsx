@@ -78,7 +78,6 @@ export default function EditSubscriptionPlan() {
   const [createSubscription, { isLoading: isCreating }] = useCreateSubscriptionMutation();
   const [updateSubscription, { isLoading: isUpdating }] = useUpdateSubscriptionMutation();
 
-  // Form states (Only backend fields)
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [monthly, setMonthly] = useState("49");

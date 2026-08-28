@@ -20,12 +20,12 @@ import { getTodayDateInput, toDateInputValue } from "../utils/signalDate";
 export default function ACoupons() {
   const { showToast } = useToast();
 
-  // RTK Query Hooks (100% Dynamic MongoDB Data)
   const { data: apiResponse, isLoading: isApiLoading, isFetching, refetch } = useGetAllCouponsQuery();
   const [createCoupon, { isLoading: isCreating }] = useCreateCouponMutation();
   const [updateCoupon, { isLoading: isUpdating }] = useUpdateCouponMutation();
   const [deleteCoupon, { isLoading: isDeleting }] = useDeleteCouponMutation();
 
+  
   const [createModal, setCreateModal] = useState(false);
   const [editTarget, setEditTarget] = useState<any | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<any | null>(null);
