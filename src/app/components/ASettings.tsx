@@ -58,7 +58,7 @@ export default function ASettings() {
         })}
       </div>
 
-      {/* Main Tab Content */}
+     
       <div style={{ flex: 1 }}>
         {activeTab === "profile" && <AdminProfileView />}
         {activeTab === "privacy" && (
