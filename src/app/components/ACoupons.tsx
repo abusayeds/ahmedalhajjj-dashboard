@@ -37,7 +37,6 @@ export default function ACoupons() {
 
   const resetForm = () => setForm({ code: "", discount: "", expiry: getTodayDateInput(), limit: "" });
 
-  // Map 100% dynamic API coupons directly from database
   const coupons = useMemo(() => {
     if (apiResponse?.data && Array.isArray(apiResponse.data)) {
       return apiResponse.data.map((c: any) => {
