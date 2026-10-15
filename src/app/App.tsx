@@ -34,7 +34,6 @@ function getSectionFromPath(pathname: string): AdminSection {
   return "dashboard";
 }
 
-// ─── Sidebar Nav ──────────────────────────────────────────────────────────────
 
 function AdminNav({ user }: { user?: any; onChangePassword?: () => void; onLogout?: () => void }) {
   const navigate = useNavigate();
