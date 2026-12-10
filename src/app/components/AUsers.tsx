@@ -3,7 +3,7 @@ import { useState, useMemo, useEffect } from "react";
 import {
   Search, RefreshCw, Download, Pencil, Trash2, Crown, Shield,
   Calendar, ChevronLeft, ChevronRight, X, Check, User, Mail, CreditCard,
-  Loader2
+  Loader2, MailCheck, MailX
 } from "lucide-react";
 import {
   C, P, M, AD, APrimary, AGhost, AIn, ASel, ACard, Chip, IconBtn, AModal,
@@ -16,6 +16,7 @@ import {
   useBlockUserMutation,
   useDeleteUserMutation,
   useAdminUpdateUserMutation,
+  useSetUserVerificationMutation,
   useUpgradeUserSubscriptionMutation,
   useExtendUserSubscriptionMutation,
 } from "../../store/api/userApi";
@@ -71,6 +72,7 @@ const mapApiUser = (u: any, idx: number): UserData => {
     comments: 0,
     joined: joinedDate,
     renewal: renewalDate,
+    verified: u.isVerify === true,
   };
 };
 
@@ -80,12 +82,14 @@ export default function AUsers() {
   const [q, setQ] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [planF, setPlanF] = useState("All");
+  const [verifyF, setVerifyF] = useState<"All" | "Verified" | "Unverified">("All");
 
   const { data: apiResponse, isLoading: isApiLoading, isFetching, refetch } = useGetAllUsersQuery({
     page,
     limit: 10,
     searchTerm,
     subscriptionType: planF,
+    verification: verifyF,
   });
 
   const [blockUser, { isLoading: isBlocking }] = useBlockUserMutation();
@@ -93,6 +97,7 @@ export default function AUsers() {
   const [adminUpdateUser, { isLoading: isUpdating }] = useAdminUpdateUserMutation();
   const [upgradeUserSubscription, { isLoading: isUpgrading }] = useUpgradeUserSubscriptionMutation();
   const [extendUserSubscription, { isLoading: isExtending }] = useExtendUserSubscriptionMutation();
+  const [setUserVerification, { isLoading: isSettingVerification }] = useSetUserVerificationMutation();
 
   const [selected, setSelected] = useState<UserData | null>(null);
   const [editTarget, setEditTarget] = useState<UserData | null>(null);
@@ -101,6 +106,7 @@ export default function AUsers() {
   const [upgradeTarget, setUpgradeTarget] = useState<UserData | null>(null);
   const [extendTarget, setExtendTarget] = useState<UserData | null>(null);
   const [profileTarget, setProfileTarget] = useState<UserData | null>(null);
+  const [verifyTarget, setVerifyTarget] = useState<UserData | null>(null);
 
   const [ef, setEf] = useState({ name: "", email: "", plan: "VIP", status: "Active" });
   const [upgradePlan, setUpgradePlan] = useState<"VIP" | "Forex" | "Crypto">("VIP");
@@ -116,7 +122,7 @@ export default function AUsers() {
 
   useEffect(() => {
     setPage(1);
-  }, [planF]);
+  }, [planF, verifyF]);
 
   const users: UserData[] = useMemo(() => {
     if (apiResponse?.data && Array.isArray(apiResponse.data)) {
@@ -135,8 +141,8 @@ export default function AUsers() {
     Expired: "warn",
     Suspended: "err",
   };
-  const COLS = "minmax(280px,1.5fr) 140px 140px 100px 140px 140px 120px";
-  const HEAD = ["USER", "PLAN", "STATUS", "TRIAL", "JOINED", "RENEWAL", "ACTIONS"];
+  const COLS = "minmax(280px,1.5fr) 120px 130px 130px 90px 130px 130px 120px";
+  const HEAD = ["USER", "PLAN", "STATUS", "EMAIL", "TRIAL", "JOINED", "RENEWAL", "ACTIONS"];
 
   const getUserId = (u: UserData) => String(u.id);
 
@@ -185,6 +191,22 @@ export default function AUsers() {
       setEditTarget(null);
     } catch (err: any) {
       showToast(err?.data?.message || "Failed to update user", "error");
+    }
+  };
+
+  const handleSetVerification = async () => {
+    if (!verifyTarget) return;
+    const nextVerified = !verifyTarget.verified;
+    try {
+      await setUserVerification({
+        userId: getUserId(verifyTarget),
+        isVerify: nextVerified,
+      }).unwrap();
+      showToast(nextVerified ? "User verified successfully" : "User marked as unverified", "success");
+      setSelected((s) => (s && s.id === verifyTarget.id ? { ...s, verified: nextVerified } : s));
+      setVerifyTarget(null);
+    } catch (err: any) {
+      showToast(err?.data?.message || "Failed to update verification", "error");
     }
   };
 
@@ -262,6 +284,29 @@ export default function AUsers() {
               </button>
             ))}
           </div>
+          <div style={{ display: "flex", gap: 6, background: "rgba(255,255,255,0.02)", padding: 6, borderRadius: 10, border: `1px solid rgba(255,255,255,0.04)` }}>
+            {(["All", "Verified", "Unverified"] as const).map((f) => (
+              <button
+                key={f}
+                onClick={() => setVerifyF(f)}
+                style={{
+                  padding: "6px 14px",
+                  borderRadius: 6,
+                  background: verifyF === f ? "rgba(255,255,255,0.1)" : "transparent",
+                  color: verifyF === f ? "#fff" : C.td,
+                  border: "none",
+                  fontFamily: P,
+                  fontSize: 12.5,
+                  fontWeight: 500,
+                  cursor: "pointer",
+                  transition: "all 0.2s",
+                  boxShadow: verifyF === f ? "0 2px 8px rgba(0,0,0,0.2)" : "none",
+                }}
+              >
+                {f === "All" ? "Any Email" : f}
+              </button>
+            ))}
+          </div>
         </div>
         <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
           <AGhost icon={isFetching ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />} onClick={() => refetch()}>
@@ -281,7 +326,7 @@ export default function AUsers() {
           ) : (
             <>
               <div className="a-tscroll" style={{ overflowX: "auto" }}>
-                <div style={{ minWidth: 1050 }}>
+                <div style={{ minWidth: 1150 }}>
                   <div style={{ display: "grid", gridTemplateColumns: COLS, padding: "16px 28px", background: AD.nav, position: "sticky", top: 0, zIndex: 10, borderRadius: "18px 18px 0 0", borderBottom: `1px solid ${AD.cardB}` }}>
                     {HEAD.map((h) => (
                       <span key={h} style={{ fontFamily: M, fontSize: 10, color: C.td, letterSpacing: "0.12em" }}>{h}</span>
@@ -318,6 +363,7 @@ export default function AUsers() {
                         </div>
                         <span style={{ fontFamily: M, fontSize: 13, fontWeight: 700, color: pCol[u.plan] || C.t2 }}>{u.plan}</span>
                         <div><Chip label={u.status} type={sType[u.status] || "muted"} /></div>
+                        <div><Chip label={u.verified ? "Verified" : "Unverified"} type={u.verified ? "ok" : "warn"} /></div>
                         <span style={{ fontFamily: M, fontSize: 13, color: u.trial ? C.buy : C.td }}>{u.trial ? "Active" : "—"}</span>
                         <span style={{ fontFamily: M, fontSize: 12, color: C.td }}>{u.joined}</span>
                         <span style={{ fontFamily: M, fontSize: 12, color: C.td }}>{u.renewal}</span>
@@ -388,10 +434,19 @@ export default function AUsers() {
                 <div style={{ fontFamily: P, fontSize: 10, color: C.td }}>STATUS</div>
                 <div style={{ marginTop: 2 }}><Chip label={selected.status} type={sType[selected.status] || "muted"} /></div>
               </div>
+              <div style={{ gridColumn: "1 / -1" }}>
+                <div style={{ fontFamily: P, fontSize: 10, color: C.td }}>EMAIL VERIFICATION</div>
+                <div style={{ marginTop: 2 }}><Chip label={selected.verified ? "Verified" : "Unverified"} type={selected.verified ? "ok" : "warn"} /></div>
+              </div>
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               <AGhost icon={<User size={14} />} onClick={() => setProfileTarget(selected)}>View Full Profile</AGhost>
+              {selected.verified ? (
+                <AGhost icon={<MailX size={14} />} onClick={() => setVerifyTarget(selected)}>Mark Email Unverified</AGhost>
+              ) : (
+                <AGhost icon={<MailCheck size={14} color={C.buy} />} onClick={() => setVerifyTarget(selected)}>Verify Email Manually</AGhost>
+              )}
               <AGhost icon={<Crown size={14} color={C.gold} />} onClick={() => { setUpgradePlan((selected.plan as "VIP" | "Forex" | "Crypto") || "VIP"); setUpgradeTarget(selected); }}>Upgrade Plan</AGhost>
               <AGhost icon={<Calendar size={14} />} onClick={() => setExtendTarget(selected)}>Extend Subscription</AGhost>
               <AGhost danger icon={<Shield size={14} />} onClick={() => setSuspendTarget(selected)}>Suspend User</AGhost>
@@ -418,6 +473,24 @@ export default function AUsers() {
           onCancel={() => setSuspendTarget(null)}
           onConfirm={handleSuspendUser}
           loading={isBlocking}
+        />
+      )}
+
+      {verifyTarget && (
+        <ConfirmActionModal
+          title={verifyTarget.verified ? `Mark ${verifyTarget.name} as unverified?` : `Verify ${verifyTarget.name}?`}
+          message={
+            verifyTarget.verified
+              ? "The user will not be able to log in until their email is verified again (by OTP or by an admin)."
+              : "This marks the user's email as verified without an OTP code. They will be able to log in immediately, and any welcome trial they are eligible for will be activated."
+          }
+          confirmLabel={verifyTarget.verified ? "Mark Unverified" : "Verify User"}
+          icon={verifyTarget.verified ? <MailX size={28} color="#F59E0B" /> : <MailCheck size={28} color={C.buy} />}
+          iconColor={verifyTarget.verified ? "#F59E0B" : C.buy}
+          iconBg={verifyTarget.verified ? "rgba(245,158,11,0.1)" : "rgba(0,208,132,0.1)"}
+          onCancel={() => setVerifyTarget(null)}
+          onConfirm={handleSetVerification}
+          loading={isSettingVerification}
         />
       )}
 
@@ -511,6 +584,10 @@ export default function AUsers() {
               <div style={{ background: AD.inp, borderRadius: 10, padding: "12px 14px" }}>
                 <div style={{ fontFamily: M, fontSize: 10, color: C.td, letterSpacing: "0.1em" }}>RENEWAL</div>
                 <div style={{ fontFamily: P, fontSize: 14, color: C.t1, marginTop: 4 }}>{profileTarget.renewal}</div>
+              </div>
+              <div style={{ background: AD.inp, borderRadius: 10, padding: "12px 14px" }}>
+                <div style={{ fontFamily: M, fontSize: 10, color: C.td, letterSpacing: "0.1em" }}>EMAIL VERIFICATION</div>
+                <div style={{ marginTop: 4 }}><Chip label={profileTarget.verified ? "Verified" : "Unverified"} type={profileTarget.verified ? "ok" : "warn"} /></div>
               </div>
             </div>
             <div style={{ display: "flex", justifyContent: "flex-end" }}>

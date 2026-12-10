@@ -145,6 +145,7 @@ export type UserData = {
   id: number; init: string; name: string; email: string; plan: string;
   status: string; trial: boolean; signals: number; posts: number;
   likes: number; comments: number; joined: string; renewal: string;
+  verified?: boolean;
 };
 
 export const INITIAL_USERS: UserData[] = [
