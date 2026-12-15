@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Routes, Route, Navigate, useNavigate, useLocation } from "react-router-dom";
 import {
   Zap, Bell, BookOpen, BarChart2, Settings, Shield, LogOut,
-  CreditCard, ChevronDown, ChevronRight, Tag, Users, FileText, Info, User
+  CreditCard, ChevronDown, ChevronRight, Tag, Users, FileText, Info, User, LifeBuoy
 } from "lucide-react";
 import { useAppDispatch, useAppSelector } from "../store";
 import { logout } from "../store/slices/authSlice";
@@ -19,9 +19,11 @@ import EditSubscriptionPlan from "./components/EditSubscriptionPlan";
 import AUsers from "./components/AUsers";
 import ACoupons from "./components/ACoupons";
 import ASettings from "./components/ASettings";
+import PublicPage, { PUBLIC_PATHS } from "./components/PublicPage";
+import ASupport from "./components/ASupport";
 import { C, P, M, AD } from "./components/shared";
 
-type AdminSection = "dashboard" | "signals" | "posts" | "notifications" | "subscriptions" | "users" | "coupons" | "settings";
+type AdminSection = "dashboard" | "signals" | "posts" | "notifications" | "subscriptions" | "users" | "coupons" | "support" | "settings";
 
 function getSectionFromPath(pathname: string): AdminSection {
   if (pathname.startsWith("/signals")) return "signals";
@@ -30,6 +32,7 @@ function getSectionFromPath(pathname: string): AdminSection {
   if (pathname.startsWith("/subscriptions")) return "subscriptions";
   if (pathname.startsWith("/users")) return "users";
   if (pathname.startsWith("/coupons")) return "coupons";
+  if (pathname.startsWith("/help-support")) return "support";
   if (pathname.startsWith("/settings")) return "settings";
   return "dashboard";
 }
@@ -64,6 +67,7 @@ function AdminNav({ user }: { user?: any; onChangePassword?: () => void; onLogou
         { id: "subscriptions", icon: CreditCard, label: "Subscriptions", path: "/subscriptions" },
         { id: "users", icon: Users, label: "Users", path: "/users" },
         { id: "coupons", icon: Tag, label: "Coupons", path: "/coupons" },
+        { id: "support", icon: LifeBuoy, label: "Help & Support", path: "/help-support" },
       ],
     },
   ];
@@ -321,6 +325,7 @@ function AdminTopBar({
     subscriptions: ["Subscriptions", "Plans and billing management"],
     users: ["Users", "Member management and CRM"],
     coupons: ["Coupons", "Promotions and discounts"],
+    support: ["Help & Support", "Support tickets, contact details and FAQs"],
     settings: ["Settings", "System configuration, profile, and policy management"],
   };
   const [title, subtitle] = titles[currentSection] || titles.dashboard;
@@ -534,6 +539,12 @@ export default function App() {
     }
   }, [isError, error, dispatch]);
 
+  // Public pages (privacy policy, terms, about, support) never require login.
+  const publicPath = location.pathname.replace(/\/+$/, "") || "/";
+  if (PUBLIC_PATHS[publicPath]) {
+    return <PublicPage path={publicPath} />;
+  }
+
   if (!isAuthenticated) {
     return <AdminAuth />;
   }
@@ -574,6 +585,7 @@ export default function App() {
             <Route path="/subscriptions/edit/:id" element={<EditSubscriptionPlan />} />
             <Route path="/users" element={<AUsers />} />
             <Route path="/coupons" element={<ACoupons />} />
+            <Route path="/help-support" element={<ASupport />} />
             <Route path="/settings" element={<ASettings />} />
             <Route path="/settings/profile" element={<ASettings />} />
             <Route path="/settings/privacy" element={<ASettings />} />
